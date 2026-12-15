@@ -14,10 +14,12 @@ makedocs(
         ],
         "Contributing" => "contributing.md"
     ],
-    authors = "Justin Angevarre & Ben J. Ward, at the BioJulia organisation, and contributors."
+    authors = "Justin Angevaare and the SubstitutionModels.jl contributors"
 )
 
-deploydocs(
-    repo = "github.com/BioJulia/SubstitutionModels.jl.git",
-    push_preview = true
-)
+if get(ENV, "GITHUB_ACTIONS", "false") == "true"
+    deploydocs(
+        repo = "github.com/BioJulia/SubstitutionModels.jl.git",
+        push_preview = true
+    )
+end

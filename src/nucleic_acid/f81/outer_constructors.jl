@@ -1,6 +1,6 @@
 F81(πA::F, πC::F, πG::F, πT::F;
     safe::Bool=true) where F <: Float64 =
-F81rel(πA, πC, πG, πT)
+F81rel(πA, πC, πG, πT, safe=safe)
 
 
 F81(β::F,

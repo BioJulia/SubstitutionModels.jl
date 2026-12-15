@@ -17,7 +17,41 @@ end
 SubstitutionModels.Q(::BrokenFrequencies) = Q(JC69())
 SubstitutionModels._π(mod::BrokenFrequencies) = throw(mod.failure)
 
+struct DefectiveMatrix <: NASM end
+SubstitutionModels.Q(::DefectiveMatrix) = @SMatrix [
+  -1.0  1.0  0.0  0.0
+   0.0 -1.0  1.0  0.0
+   0.0  0.0 -1.0  1.0
+   0.0  0.0  0.0  0.0
+]
+
+@testset "Batched matrix exponentials" begin
+  # Three repeated eigenvalues and unequal weights expose a nonorthogonal
+  # eigensolver basis even at time zero.
+  model = GTR(ones(5), [0.1, 0.2, 0.3, 0.4])
+  times = [0.0, 0.001, 0.1, 1.0, 10.0]
+  @test first(P(model, times)) == I
+  for m in (model, DefectiveMatrix())
+    @test P(m, times) ≈ [exp(Q(m) * t) for t in times]
+  end
+  for m in (model, JC69())
+    @test P(m, 1) ≈ P(m, 1.0)
+    @test P(m, 0.5f0) ≈ P(m, 0.5)
+    for t in (view(times, 2:4), 0:0.5:1, [0 1; 2 3], zeros(Float32, 0, 2),
+              SVector(0.0, 0.5), SMatrix{2,2}(0, 1, 2, 3))
+      batch = P(m, t)
+      @test size(batch) == size(t)
+      @test all(batch[j] ≈ P(m, Float64(t[j])) for j in eachindex(t))
+    end
+    @test P(m, [0, 1], true) ≈ [P(m, t, true) for t in (0.0, 1.0)]
+    @test_throws ErrorException P(m, [0, -1])
+  end
+end
+
 @testset "Array and model interfaces" begin
+  @test convert(JC69) == JC69()
+  @test convert(JC69, 1.5) == JC69(1.5)
+  @test convert(JC69, -1.0; safe=false) == JC69(-1.0; safe=false)
   @test isdefined(Main, :NucleotideView)
   for wrap in (identity, a -> view(a, :))
     a = collect(1:4)
@@ -35,6 +69,10 @@ SubstitutionModels._π(mod::BrokenFrequencies) = throw(mod.failure)
     @test_throws typeof(err) P_generic(BrokenFrequencies(err), [0.1])
   end
   mod = F81rel(0.0, 0.3, 0.3, 0.4; safe=false)
+  @test F81(0.0, 0.3, 0.3, 0.4; safe=false) == mod
+  @test_throws ErrorException F81(0.0, 0.3, 0.3, 0.4)
+  tn = TN93(1.0, 2.0, 0.1, 0.2, 0.3, 0.4)
+  @test occursin("κ2 = 2.0", sprint(show, MIME"text/plain"(), tn))
   @test P_generic(mod, [0.0, 0.1]) ≈ [exp(Q(mod) * t) for t in [0.0, 0.1]]
 end
 

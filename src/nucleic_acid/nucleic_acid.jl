@@ -77,49 +77,42 @@ function P_generic(mod::NASM, t, scale::Bool)
 end
 
 
-function P_generic(mod::NASM, t::Array{Float64})
-    if any(t .< 0.0)
-        error("t must be positive")
-    end
+# Route other real inputs through the same Float64 methods, including models
+# with a closed form. Force a dense array so static inputs cannot redispatch here.
+P_generic(mod::NASM, t::Real) = P(mod, Float64(t))
+P_generic(mod::NASM, t::AbstractArray{<:Real}) = P(mod, Array{Float64}(t))
 
+function P_generic(mod::NASM, t::Array{Float64})
+    any(x -> x < 0.0, t) && error("t must be nonnegative")
     q = Q(mod)
     π = _π(mod)
-    if any(x -> !isfinite(x) || x <= 0, π)
+    if isempty(t) || any(x -> !isfinite(x) || x <= 0, π)
         return [P_generic(mod, i) for i in t]
     end
 
-    try
-
-        # Use symmetrical similar matrix if possible:
-        # B is similar (has same eigenvalues) to Q, but is symmetrical if the model is reversible.
-        # Eigenvalue decomposition is easier with symmetrical matrix
-        # NB: computation of B described in Inferring Phylogenies, Felsenstein, p.206
-
-        rootπ = sqrt.(π)
-        b = diagm(0 => rootπ) * q * diagm(0 => 1.0 ./ rootπ)
-
-        # If B is symmetrical, then do eigenvalue decomposition on B. The resulting
-        # eigenvalues are the same as for Q, then Q's eigenvectors can be obtained by
-        # a simple conversion.
-        if ishermitian(round.(b, digits=12))
-            eig_vals, r = eigen(b)
-            eig_vecs = diagm(0 => 1.0 ./ rootπ) * r # eig_vecs are the eigenvectors of Q
-            eig_vecs_inv = r' * diagm(0 => rootπ)
-
-        # If B is not symmetrical, fall back to directly obtaining eigenvalues from Q
-        else
-            eig_vals, eig_vecs = eigen(Array(q))
-            eig_vecs_inv = inv(eig_vecs)
-        end
-
-        return [SMatrix{size(q)...}(eig_vecs * diagm(0 => exp.(eig_vals .* i)) * eig_vecs_inv) for i in t]
-
+    # B = D * Q * inv(D), D = Diagonal(sqrt.(π)) (Felsenstein, p. 206).
+    # Only a symmetric eigensolver guarantees an orthonormal basis when
+    # eigenvalues repeat. A general Q need not even be diagonalizable.
+    rootπ = SVector{4}(sqrt.(π))
+    b = (rootπ .* q) ./ rootπ'
+    if eltype(b) !== Float64 || !all(isfinite, b) || !isapprox(b, b'; rtol=1e-12)
+        return [P_generic(mod, i) for i in t]
+    end
+    # LAPACK's symmetric QR driver has low overhead for 4×4 matrices.
+    # Request eigenvectors from the upper triangle of a private dense copy.
+    eigvals, eigvecs = try
+        LinearAlgebra.LAPACK.syev!('V', 'U', Matrix(b))
     catch err
         (err isa LinearAlgebra.LAPACKException || err isa SingularException) || rethrow()
-        # A failed decomposition can still have a well-defined matrix exponential.
         return [P_generic(mod, i) for i in t]
-
     end
+
+    # Scale rows directly, avoiding a new dense diagonal matrix for each time.
+    basis = SMatrix{4,4}(eigvecs)
+    values = SVector{4}(eigvals)
+    left = basis ./ rootπ
+    right = basis' .* rootπ'
+    return [iszero(i) ? one(left) : left * (exp.(values .* i) .* right) for i in t]
 end
 
 
@@ -132,7 +125,9 @@ P_{C, A} & P_{C, C} & P_{C, G} & P_{C, T} \\\\
 P_{G, A} & P_{G, C} & P_{G, G} & P_{G, T} \\\\
 P_{T, A} & P_{T, C} & P_{T, G} & P_{T, T} \\end{bmatrix}\$
 
-for specified time
+for a finite, nonnegative real time or an array of times. Arrays, including ranges
+and views, return one matrix per time with the input shape. Times are
+converted to `Float64`.
 
 Call as either
 1) `P(model, t)`, or

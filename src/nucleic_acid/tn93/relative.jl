@@ -26,7 +26,7 @@ end
 
 function Base.show(io::IO, ::MIME"text/plain", object::TN93rel)
   print(io, "Tamura and Nei 1993 model (relative rate form)
-κ1 = $(object.κ1), κ2 = $(object.κ1), π = [$(object.πA), $(object.πC), $(object.πG), $(object.πT)]")
+κ1 = $(object.κ1), κ2 = $(object.κ2), π = [$(object.πA), $(object.πC), $(object.πG), $(object.πT)]")
 end
 
 
