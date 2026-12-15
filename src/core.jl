@@ -21,7 +21,8 @@ const Qmatrix = SMatrix{4, 4, Float64}
 const Pmatrix = SMatrix{4, 4, Float64}
 
 
-function Base.convert(::Type{T}, θ::F...; safe::Bool=true) where {T <: NASM, F <: Float64}
+function Base.convert(::Type{T}, θ::Float64...; safe::Bool=true) where {T <: NASM}
+  isempty(θ) && return T()
   return T(θ..., safe=safe)
 end
 

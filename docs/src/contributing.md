@@ -14,12 +14,11 @@ the [BioJulia Contribution Documentation](https://biojulia.github.io/Contributin
 Here we list specific details about contributing and maintainership pertaining
 specifically to the SubstitutionModels.jl package.
 
-## Named maintainers
+## Maintainer
 
-The named maintainers of this package are Justin Angevarre, & Ben J. Ward.
-It is their responsibility to make final choices about pull requests and issues,
-although because of our community structure, you will find other maintainers
-assisting them.
+Justin Angevaare maintains SubstitutionModels.jl and makes the final
+decisions on pull requests and issues. Contributors from the BioJulia
+community also help with reviews and maintenance.
 
 ## Branching model
 

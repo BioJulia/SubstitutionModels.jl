@@ -4,7 +4,17 @@ Tagged entries were reconstructed from the changes between successive tags.
 The first release is summarized from its source tree. The `v0.5.0+docs` tag is
 included separately because it only changes documentation deployment.
 
-## Unreleased (version set to 0.6.1)
+## 0.6.2 (unreleased)
+
+- Correct batched matrix exponentials for repeated eigenvalues and matrices
+  that cannot be diagonalized. Reduce allocations for batches of small matrices.
+- Accept real times, ranges, views and static arrays in `P` and preserve the input shape.
+- Honor the `safe` keyword in the four-argument `F81` constructor and show
+  the second `TN93` parameter correctly.
+- Run documentation deployment only in GitHub Actions. Update the
+  maintainer listing and contributor credits.
+
+## [0.6.1](https://github.com/BioJulia/SubstitutionModels.jl/compare/v0.6.0...v0.6.1)
 
 - Remove the optional LinearAlgebra version bound so packages using
   SubstitutionModels can resolve their test environments on Julia 1.0.
