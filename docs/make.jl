@@ -18,8 +18,12 @@ makedocs(
 )
 
 if get(ENV, "GITHUB_ACTIONS", "false") == "true"
-    deploydocs(
+    # A pull request preview should leave the shared release links alone.
+    preview = get(ENV, "GITHUB_EVENT_NAME", "") == "pull_request"
+    options = preview ? (; versions = nothing) : NamedTuple()
+    deploydocs(;
         repo = "github.com/BioJulia/SubstitutionModels.jl.git",
-        push_preview = true
+        push_preview = true,
+        options...
     )
 end
